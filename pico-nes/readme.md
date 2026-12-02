@@ -3,7 +3,7 @@
 Guide rapide des commandes clavier/manettes et du câblage matériel sur le connecteur 40 broches de la carte **Waveshare RP2040 / RP2350-PiZero**.
 
 ---
-
+![img03](images/img03.png)
 ## 1. Correspondance des touches (Clavier vs Manettes)
 
 ### Navigation dans les menus (Liste des ROMs)
@@ -17,6 +17,10 @@ Guide rapide des commandes clavier/manettes et du câblage matériel sur le conn
 | **20 derniers jeux lancés** | `C` | `C` | `X` *(SNES uniquement)* | `Y` (Xbox) / `Triangle` (PS) |
 | **Infos jeu & jaquette (Metadata)** | `S` | `S` | `START` | `START` / `Options` |
 | **Menu Paramètres (Settings)** | `Q` | `A` | `SELECT` | `SELECT` / `Share` |
+
+![img01](images/img01.png)
+
+![img02](images/img02.png)
 
 ### Commandes en cours de partie (In-Game)
 

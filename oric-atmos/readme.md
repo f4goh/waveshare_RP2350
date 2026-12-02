@@ -2,6 +2,8 @@
 
 Portage bare-metal / Arduino (`earlephilhower`, `int main(void)` direct sans `setup()`/`loop()`) de l'émulateur Oric Atmos pour la carte **Waveshare RP2350-PiZero** (RP2350B QFN-80, 16 Mo Flash QSPI, 8 Mo PSRAM APS6404L soudée sur `GPIO 47`, sortie Mini-HDMI/DVI, port USB natif + port PIO-USB, lecteur MicroSD intégré et connecteur GPIO 40 broches format Raspberry Pi).
 
+![img04](images/img04.png)
+
 ---
 
 ## 1. Firmware unique multi-audio (`oric_rp2350_pizero.uf2`)
@@ -178,6 +180,8 @@ Par défaut, l'émulateur démarre en **`Atmos Simple (TAP)`** sur le prompt `Re
    - **`Reset Oric + Lancer CLOAD""`** : réinitialise l'Oric à froid, remonte la cassette et tape `CLOAD""` dès que le BASIC est prêt (idéal pour changer de jeu à tout moment).
 5. Vous pouvez aussi charger ou sauver depuis le BASIC Oric avec `!DIR`, `!LOAD "NOM"`, `CLOAD""` et `CSAVE "NOM"`.
 
+![img06](images/img06.png)
+
 ### D. Petit mode d'emploi : Disquettes `.DSK` (Mode Atmos Microdisc)
 
 L'émulateur prend en charge les disquettes Oric au format standard **`MFM_DISK` (`.dsk`)**, simple ou double face, en **lecture et écriture** :
@@ -191,6 +195,8 @@ L'émulateur prend en charge les disquettes Oric au format standard **`MFM_DISK`
 4. Appuyez sur **`F4`** → onglet **`[1:FIC]` (`FICHIERS`)** → **`Inserer disquette .DSK (A:)...`** :
    - Choisissez votre fichier `.dsk` (ex. `Pulsoids.dsk`, `Sedoric3.dsk`…) et validez avec **`Entrée`**.
    - Appuyez sur **`ESC`** : le contrôleur détecte l'insertion et **démarre immédiatement la disquette** (SEDORIC, Oric-DOS, FT-DOS ou jeu auto-boot) sans même nécessiter de Reset.
+
+![img07](images/img07.png)
 
 #### Méthode 2 — Raccourci direct depuis le mode Atmos Simple
 - Si vous êtes en mode `Atmos Simple (TAP)` et que vous choisissez directement un fichier via **`Inserer disquette .DSK (A:)...`**, l'émulateur **bascule automatiquement en mode `Atmos Microdisc` et boote la disquette** dès que vous quittez le menu (`ESC`).
@@ -225,6 +231,12 @@ L'émulateur prend en charge les disquettes Oric au format standard **`MFM_DISK`
   - Deux méthodes : **Gauche / Droite** pour parcourir la liste des touches, ou **Entrée** puis **appui direct sur la touche souhaitée** sur votre clavier USB ou PS/2.
   - Permet également d'appliquer un preset rapide (`Fleches+Esp`, `ZQSD+Esp`, `WASD+Esp`, `IJKL+Ret`) et de sauvegarder dans `/oric.cfg` (`nes_map=...`).
 - **Mini-Moniteur (`F3`)** : commandes `H/?` (aide), `M <addr>` (dump hex/ASCII), `D <addr>` (désassembleur 6502), `R` (registres 6502 + VIA + ACIA + état cassette ou FDC `FDC:D0 Txx MD:xx WD:xx`), `S` (pas-à-pas), `G [addr]` (continuer), `MM` / `F` (écriture RAM), `FW` / `FR` (blocs `.bin`), `SNS` / `SNL` (snapshots `.sna`), `BMP`, `I2C`, `DIR`, `TAPE`, `RESET`, `Q/ESC` (quitter).
+![img05](images/img05.png)
+
+
+![img08](images/img08.png)
+![img09](images/img09.png)
+![img10](images/img10.png)
 
 ---
 

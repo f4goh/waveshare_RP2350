@@ -2,6 +2,7 @@
 
 Émulateur complet du **Commodore 64** (basé sur le cœur Frodo4 par ligne), adapté pour la carte **Waveshare RP2350-PiZero** (RP2350B @ 252 MHz, 16 Mo Flash QSPI, 8 Mo PSRAM APS6404L), avec sortie vidéo **HDMI/DVI 640×480p60** et **audio unifié 3-en-1 (HDMI / I2S / PWM)**.
 
+![img19](images/img19.png)
 ---
 
 ## 1. Compatibilité des fichiers (`.PRG`, `.D64`, `.CRT`)
@@ -17,6 +18,8 @@ https://archive.org/download/arnold.c64.org
   - Les disquettes `.D64` standard (sans *fastloader*) restent utilisables en mode `Fast IEC (DOS)`.
 - **Sauvegarde de vos propres programmes BASIC (`.PRG`)** :
   - L'émulateur intègre le pilote `FSDrive` sur le lecteur 8 connecté au dossier `/c64` de la carte MicroSD : vous pouvez écrire vos programmes en BASIC et les sauvegarder directement en `.PRG` avec `SAVE"MONPROG",8` !
+
+![img20](images/img20.png)
 
 ---
 

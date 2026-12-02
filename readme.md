@@ -13,6 +13,7 @@ Ce dépôt regroupe mes développements ainsi qu'une sélection de projets compa
 * **[`scumm`](./scumm)** : Fichiers sources, firmwares et ressources pour l'émulation **ScummVM** ([voir `scumm/readme.md`](./scumm/readme.md)).
 * **[`pico-speccy`](./pico-speccy)** : Guide complet, raccourcis clavier et configuration Wi-Fi ESP-01S pour le **ZX Spectrum** ([voir `pico-speccy/readme.md`](./pico-speccy/readme.md)).
 * **[`pico-nes`](./pico-nes)** : Aide-mémoire des touches, manettes et câblage GPIO/I2S pour la **Nintendo NES** ([voir `pico-nes/readme.md`](./pico-nes/readme.md)).
+* **[`cpc`](./cpc)** : Guide d'installation, préparation des ROMs sur carte SD et raccourcis pour l'**Amstrad CPC** ([voir `cpc/readme.md`](./cpc/readme.md)).
 
 
 ---
@@ -64,7 +65,7 @@ Ce dépôt inclut également des guides complets d'installation et de câblage p
 * Guide local (installation, raccourcis, NextZXOS & Wi-Fi ESP-01S) : [`pico-speccy/readme.md`](./pico-speccy/readme.md)
 * Dépôt officiel : [drewpo28/pico-speccy](https://github.com/drewpo28/pico-speccy)
 
-![Émulateur ZX Spectrum pico-speccy](images/zx.jpg)
+![Émulateur ZX Spectrum pico-speccy](images/zx.png)
 
 ---
 
@@ -77,13 +78,22 @@ Ce dépôt inclut également des guides complets d'installation et de câblage p
 
 ---
 
-### 7. Game boy color (`pico-peanutGB`)
+### 7. AMSTRAD CPC (`frank-cpc`)
+Émulation **Amstrad CPC 464 / 664 / 6128** (basée sur Caprice32) avec sortie HDMI, chargement de disquettes (`.dsk`, `.ipf`), cassettes (`.cdt`) et cartouches (`.cpr`) depuis carte SD, menu OSD et support des claviers/manettes (PS/2, USB HID, NES/SNES). Son I2S ou PWM.
+* Aide-mémoire local (installation des ROMs sur SD, touches, manettes & câblage) : [`cpc/readme.md`](./cpc/readme.md)
+* Dépôt officiel : [rh1tech/frank-cpc](https://github.com/rh1tech/frank-cpc)
+
+![Émulateur Amstrad CPC](images/cpc.png)
+
+---
+
+### 8. Game boy color (`pico-peanutGB`)
 PicoPeanutGB est un émulateur Game Boy (DMG) et Game Boy Color pour les cartes à microcontrôleur basées sur le RP2350, avec l'image et le son via HDMI et les jeux chargés depuis une carte SD.
 * Dépôt officiel : [PicoPlus-devel/pico-peanutGB/](https://github.com/PicoPlus-devel/pico-peanutGB/releases) PicoPeanutGB_WaveShareRP2350PiZero_arm_piousb.uf2
 
 ---
 
-### 8. pico-bootLoader (`pico-bootLoader`)
+### 9. pico-bootLoader (`pico-bootLoader`)
 pico-bootLoader est un chargeur d'amorçage (bootloader) pour les cartes RP2350. Son objectif principal est d'héberger une collection d'émulateurs de jeux rétro, de jeux d'arcade ainsi que des portages natifs de Doom, Duke Nukem 3D, Quake II et Diablo sur une seule carte, et de permettre à l'utilisateur de choisir celui qu'il souhaite lancer depuis un menu à l'écran, sans avoir à reconnecter la carte à un ordinateur.
 * Dépôt officiel : [PicoPlus-devel/pico-peanutGB/](https://github.com/PicoPlus-devel/pico-bootLoader/releases) pico-bootLoader_WaveShareRP2350PiZero_arm_piousb.uf2
 (le clavier ne semble pas fonctionner)

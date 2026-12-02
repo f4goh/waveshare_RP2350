@@ -9,6 +9,9 @@ Guide complet d'installation, raccourcis clavier et réseau Wi-Fi pour l'émulat
   * **`16MB` :** tire parti des 16 Mo de Flash de la carte pour embarquer la ROM MoonSound (YRW801) et une banque sonore GM.DLS.
 * **Wiki réseau :** [Documentation EN-Network](https://github.com/wiki/EN-Network)
 
+![img14](images/img14.png)
+![img15](images/img15.png)
+
 ---
 
 ## 1. Préparer la carte microSD et lancer des jeux
@@ -29,6 +32,12 @@ Guide complet d'installation, raccourcis clavier et réseau Wi-Fi pour l'émulat
 * **Disquettes et disques durs :** `.trd`, `.scl`, `.udi`, `.fdi`, `.dsk`, `.mbd`, `.img`, `.hdf`, `.vhd`
 * **Cartouches :** `.rom`, `.dck`
 * **ZX Spectrum Next *(puce PSRAM 8 Mo requise)* :** `.nex`, `.snx`, `.bas`
+
+![img16](images/img16.png)
+
+![img17](images/img17.png)
+
+![img18](images/img18.png)
 
 ---
 
