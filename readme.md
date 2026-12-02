@@ -2,6 +2,8 @@
 
 Ce dépôt regroupe mes développements ainsi qu'une sélection de projets compatibles permettant d'émuler des ordinateurs et consoles 8 bits sur la carte **Waveshare RP2350-PiZero** (microcontrôleur Raspberry Pi RP2350B). **Cette carte a été choisie avant tout pour son port mini-HDMI intégré permettant de sortir directement la vidéo (via PIO)**, offrant ainsi une solution compacte pour le rétrogaming.
 
+![Waveshare RP2350-PiZero](images/RP2350-PiZero.jpg)
+
 ---
 
 ## 📂 Structure du dépôt
