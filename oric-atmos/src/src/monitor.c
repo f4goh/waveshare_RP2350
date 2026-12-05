@@ -36,6 +36,7 @@
 #include "via6522.h"
 #include "video.h"
 #include "vrEmu6502.h"
+#include "woz_asm.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -63,6 +64,12 @@ typedef struct {
 static uint16_t   s_dumpAddr   = 0xBB80u;
 static uint16_t   s_disasmAddr = 0x0600u;
 static RepeatMode s_repeatMode = REPEAT_NONE;
+
+static bool       s_asmMode     = false;
+static uint16_t   s_asmStart    = 0x0500u;
+static uint16_t   s_asmPc       = 0x0500u;
+static char       s_asmLog[MON_BODY_ROWS][39];
+static uint8_t    s_asmLogCount = 0;
 
 /* --------------------------------------------------------------------------
  * Utilitaires d'affichage dans ramMoni (40x28)
@@ -125,13 +132,27 @@ static void mon_status(bool ok, const char *msg)
 
 static void mon_draw_prompt(const CmdLine *c)
 {
-    uint8_t *dst = &ramMoni[MON_ROW_PROMPT * ORIC_SCREEN_COLS + 3u];
-    memset(dst, ' ', ORIC_SCREEN_COLS - 3u);
-    for (uint8_t i = 0; i < c->len && i < (ORIC_SCREEN_COLS - 4u); i++) {
-        dst[i] = (uint8_t)c->buf[i];
+    uint8_t *row = &ramMoni[MON_ROW_PROMPT * ORIC_SCREEN_COLS];
+    row[0] = 0x10u;
+    row[1] = s_asmMode ? 0x03u : 0x02u; /* Jaune en ASM, Vert en Moniteur */
+    memset(&row[2], ' ', ORIC_SCREEN_COLS - 2u);
+
+    uint8_t start_col = 3u;
+    if (s_asmMode) {
+        char pfx[7];
+        snprintf(pfx, sizeof(pfx), "%04X:", s_asmPc);
+        memcpy(&row[2], pfx, 5u);
+        start_col = 7u;
+    } else {
+        row[2] = '>';
     }
-    if (c->cursor < (ORIC_SCREEN_COLS - 3u)) {
-        dst[c->cursor] = 127u; /* Curseur bloc */
+
+    uint8_t max_chars = (uint8_t)(ORIC_SCREEN_COLS - start_col);
+    for (uint8_t i = 0; i < c->len && (i + 1u) < max_chars; i++) {
+        row[start_col + i] = (uint8_t)c->buf[i];
+    }
+    if (c->cursor < max_chars) {
+        row[start_col + c->cursor] = 127u; /* Curseur bloc */
     }
 }
 
@@ -209,6 +230,7 @@ static void cmd_help(void)
     static const char *const lines[] = {
         "COMMANDES MONITEUR ORIC:",
         "H / ?          Cette aide",
+        "A [addr]       Mini-Assembleur Woz",
         "M <addr>       Dump hex/ASCII (25 lig)",
         "D <addr>       Desassemblage 6502",
         "R              Registres CPU/VIA/TAP",
@@ -705,6 +727,144 @@ static void cmd_dir_sd(void)
 }
 
 /* --------------------------------------------------------------------------
+ * Mini-Assembleur Wozniak interactif (style Apple II adapte Oric Atmos)
+ * -------------------------------------------------------------------------- */
+static void asm_redraw(void)
+{
+    char hdr[39];
+    snprintf(hdr, sizeof(hdr), "MINI-ASM WOZ (ORIC) DEB=%04X PC=%04X",
+             s_asmStart, s_asmPc);
+    ramMoni[0] = 0x14u;
+    ramMoni[1] = 0x03u;
+    memset(&ramMoni[2], ' ', ORIC_SCREEN_COLS - 2u);
+    for (size_t i = 0; hdr[i] && i < ORIC_SCREEN_COLS - 2u; i++) {
+        ramMoni[2u + i] = (uint8_t)hdr[i];
+    }
+
+    mon_clear_body();
+    for (uint8_t i = 0; i < s_asmLogCount && i < MON_BODY_ROWS; i++) {
+        mon_put_line((uint8_t)(1u + i), s_asmLog[i]);
+    }
+}
+
+static void asm_push_log(const char *txt)
+{
+    if (s_asmLogCount >= MON_BODY_ROWS) {
+        memmove(s_asmLog[0], s_asmLog[1], (MON_BODY_ROWS - 1u) * sizeof(s_asmLog[0]));
+        s_asmLogCount = MON_BODY_ROWS - 1u;
+    }
+    snprintf(s_asmLog[s_asmLogCount], sizeof(s_asmLog[0]), "%s", txt ? txt : "");
+    s_asmLogCount++;
+}
+
+static void asm_enter(uint16_t start_addr)
+{
+    s_asmMode     = true;
+    s_asmStart    = start_addr;
+    s_asmPc       = start_addr;
+    s_asmLogCount = 0;
+    s_repeatMode  = REPEAT_NONE;
+
+    asm_push_log("MINI-ASSEMBLEUR 6502 (WOZ -> ORIC)");
+    asm_push_log("EX: LDA #$41 | STA $BB80 | JSR CLS");
+    asm_push_log("SAUTS: BNE <CIBLE> (RELATIF AUTO)");
+    asm_push_log("?=AIDE/ROM | ORG <ADR> | ENTREE=QUITTER");
+    asm_redraw();
+    mon_status(true, "MODE ASM: ENTREZ INSTRUCTION");
+}
+
+static void asm_exit(void)
+{
+    s_asmMode    = false;
+    s_disasmAddr = s_asmStart;
+    s_repeatMode = REPEAT_DISASM;
+    mon_clear_screen();
+    mon_clear_body();
+    cmd_disasm_page(1, MON_BODY_ROWS);
+    s_disasmAddr = s_asmStart;
+    mon_status(true, "ASM TERMINE - D:DESASM | CALL BASIC OK");
+}
+
+static void asm_execute_line(const char *raw_line)
+{
+    const char *p = skip_ws(raw_line);
+    if (*p == '\0' || strcmp(p, ".") == 0 ||
+        (toupper((unsigned char)p[0]) == 'Q' && p[1] == '\0') ||
+        (toupper((unsigned char)p[0]) == 'X' && p[1] == '\0')) {
+        asm_exit();
+        return;
+    }
+
+    if (strcmp(p, "?") == 0 || (toupper((unsigned char)p[0]) == 'H' && p[1] == '\0')) {
+        asm_push_log("--- SYMBOLES ROM ORIC ATMOS ---");
+        for (uint8_t i = 0; ; i++) {
+            const char *h = woz_asm_symbols_help(i);
+            if (!h) break;
+            asm_push_log(h);
+        }
+        asm_push_log("DIR: ORG <ADR> | DFB <B,..> | ASC \"TXT\"");
+        asm_redraw();
+        mon_status(true, "AIDE SYMBOLES ROM ORIC");
+        return;
+    }
+
+    WozAsmResult res;
+    woz_asm_line(s_asmPc, p, &res);
+    if (!res.ok) {
+        mon_status(false, res.err);
+        return;
+    }
+
+    if (res.is_org) {
+        s_asmPc    = res.new_pc;
+        s_asmStart = res.new_pc;
+        char line[39];
+        snprintf(line, sizeof(line), "         ORG $%04X", s_asmPc);
+        asm_push_log(line);
+        asm_redraw();
+        mon_status(true, "OK: NOUVELLE ADRESSE ORG");
+        return;
+    }
+
+    /* Verification zone RAM ecrivable */
+    uint32_t end_addr = (uint32_t)s_asmPc + (uint32_t)res.len - 1u;
+    if ((s_asmPc >= ORIC_ROM_START || end_addr >= ORIC_ROM_START) && !microdisc_romdis()) {
+        mon_status(false, "ERR: ZONE ROM ($C000-$FFFF)");
+        return;
+    }
+
+    for (uint8_t i = 0; i < res.len; i++) {
+        busWrite((uint16_t)(s_asmPc + i), res.bytes[i]);
+    }
+
+    char hex[12];
+    if (res.len == 1u) {
+        snprintf(hex, sizeof(hex), "%02X      ", res.bytes[0]);
+    } else if (res.len == 2u) {
+        snprintf(hex, sizeof(hex), "%02X %02X   ", res.bytes[0], res.bytes[1]);
+    } else {
+        snprintf(hex, sizeof(hex), "%02X %02X %02X", res.bytes[0], res.bytes[1], res.bytes[2]);
+    }
+
+    char src_up[24];
+    size_t si = 0;
+    for (; p[si] && si < sizeof(src_up) - 1u; si++) {
+        src_up[si] = (char)toupper((unsigned char)p[si]);
+    }
+    src_up[si] = '\0';
+
+    char line[48];
+    snprintf(line, sizeof(line), "%04X %s %s", s_asmPc, hex, src_up);
+    asm_push_log(line);
+    s_asmPc = (uint16_t)(s_asmPc + res.len);
+    asm_redraw();
+
+    char st[39];
+    snprintf(st, sizeof(st), "OK: +%u OCTET(S) -> %04X", (unsigned)res.len, s_asmPc);
+    mon_status(true, st);
+}
+
+/* --------------------------------------------------------------------------
  * Execution d'une ligne de commande
  * Retourne false si l'utilisateur demande de quitter le moniteur
  * -------------------------------------------------------------------------- */
@@ -745,6 +905,20 @@ static bool execute_monitor_line(const char *raw_cmd)
     if (strcmp(p, "H") == 0 || strcmp(p, "?") == 0) {
         s_repeatMode = REPEAT_NONE;
         cmd_help();
+        return true;
+    }
+
+    if ((p[0] == 'A' && (p[1] == '\0' || p[1] == ' ')) ||
+        (strncmp(p, "ASM", 3) == 0 && (p[3] == '\0' || p[3] == ' '))) {
+        const char *q = (p[0] == 'A' && p[1] == 'S') ? (p + 3) : (p + 1);
+        uint16_t addr = (s_disasmAddr != 0u) ? s_disasmAddr : 0x0500u;
+        if (*skip_ws(q) != '\0') {
+            if (!parse_hex_u16(&q, &addr)) {
+                mon_status(false, "ERR: USAGE A [ADDR_HEX]");
+                return true;
+            }
+        }
+        asm_enter(addr);
         return true;
     }
 
@@ -977,10 +1151,76 @@ static bool execute_monitor_line(const char *raw_cmd)
 }
 
 /* --------------------------------------------------------------------------
+ * Conversion scancode PS/2 Set-2 -> ASCII (avec Shift / AltGr / AZERTY FR)
+ * -------------------------------------------------------------------------- */
+static char mon_scancode_to_ascii(uint8_t code, bool extended, bool shift, bool altgr)
+{
+    if (extended) {
+        if (code == 0x4Au) return '/'; /* Pave numerique / */
+        if (code == 0x5Au) return 0;   /* Entree pave numerique */
+        return 0;
+    }
+
+    bool az = ps2_is_azerty();
+    if (az) {
+        switch (code) {
+            case 0x15: return 'A';
+            case 0x1D: return 'Z';
+            case 0x1C: return 'Q';
+            case 0x1A: return 'W';
+            case 0x4C: return 'M';
+            case 0x3A: return shift ? '?' : ',';
+            case 0x41: return shift ? '.' : ';';
+            case 0x49: return shift ? '/' : ':';
+            case 0x4A: return '!';
+            case 0x5B: return shift ? '*' : '$';
+            case 0x4E: return shift ? '-' : ')';
+            case 0x55: return shift ? '+' : '=';
+            case 0x54: return '(';
+            case 0x52: return shift ? '"' : '\'';
+            case 0x26: return altgr ? '#' : (shift ? '#' : '3');
+            case 0x25: return altgr ? '$' : (shift ? '$' : '4');
+            case 0x2E: return shift ? '(' : '5';
+            case 0x3E: return shift ? '*' : '8';
+            case 0x46: return shift ? '(' : '9';
+            case 0x45: return shift ? ')' : '0';
+            default: break;
+        }
+    } else {
+        switch (code) {
+            case 0x26: return shift ? '#' : '3';
+            case 0x25: return shift ? '$' : '4';
+            case 0x3E: return shift ? '*' : '8';
+            case 0x46: return shift ? '(' : '9';
+            case 0x45: return shift ? ')' : '0';
+            case 0x4C: return shift ? ':' : ';';
+            case 0x52: return shift ? '"' : '\'';
+            case 0x55: return shift ? '+' : '=';
+            case 0x4E: return shift ? '_' : '-';
+            case 0x41: return shift ? '<' : ',';
+            case 0x49: return shift ? '>' : '.';
+            case 0x4A: return shift ? '?' : '/';
+            default: break;
+        }
+    }
+
+    switch (code) {
+        case 0x71: return '.'; /* Pave num . */
+        case 0x79: return '+'; /* Pave num + */
+        case 0x7B: return '-'; /* Pave num - */
+        case 0x7C: return '*'; /* Pave num * */
+        default: break;
+    }
+
+    return ps2_scancode_to_ascii(code);
+}
+
+/* --------------------------------------------------------------------------
  * Boucle principale du moniteur
  * -------------------------------------------------------------------------- */
 void monitor_run(void)
 {
+    s_asmMode    = false;
     s_repeatMode = REPEAT_NONE;
     mon_clear_screen();
     cmd_show_regs(1);
@@ -993,20 +1233,55 @@ void monitor_run(void)
 
     input_kbd_clear();
 
+    bool lshift = false;
+    bool rshift = false;
+    bool altgr  = false;
     bool running = true;
+
     while (running) {
         Ps2KeyEvent ev;
-        if (!input_kbd_poll(&ev) || !ev.pressed) {
+        if (!input_kbd_poll(&ev)) {
             continue;
         }
 
-        if (ev.code == 0x07u || ev.code == 0x76u) { /* F12 ou ESC */
+        if (ev.code == 0x12u && !ev.extended) {
+            lshift = ev.pressed;
+            continue;
+        }
+        if (ev.code == 0x59u && !ev.extended) {
+            rshift = ev.pressed;
+            continue;
+        }
+        if (ev.code == 0x11u && ev.extended) {
+            altgr = ev.pressed;
+            continue;
+        }
+
+        if (!ev.pressed) {
+            continue;
+        }
+
+        if (ev.code == 0x07u) { /* F12 : quitter moniteur */
+            s_asmMode = false;
+            break;
+        }
+        if (ev.code == 0x76u) { /* ESC */
+            if (s_asmMode) {
+                asm_exit();
+                memset(&cmdline, 0, sizeof(cmdline));
+                mon_draw_prompt(&cmdline);
+                continue;
+            }
             break;
         }
 
         if (ev.code == 0x5Au) { /* ENTER */
             cmdline.buf[cmdline.len] = '\0';
-            running = execute_monitor_line(cmdline.buf);
+            if (s_asmMode) {
+                asm_execute_line(cmdline.buf);
+            } else {
+                running = execute_monitor_line(cmdline.buf);
+            }
             memset(&cmdline, 0, sizeof(cmdline));
             mon_draw_prompt(&cmdline);
             continue;
@@ -1040,8 +1315,9 @@ void monitor_run(void)
             continue;
         }
 
-        char ch = ps2_scancode_to_ascii(ev.code);
-        if (ch && cmdline.len < MON_CMD_MAX - 1u) {
+        char ch = mon_scancode_to_ascii(ev.code, ev.extended, (lshift || rshift), altgr);
+        uint8_t max_chars = s_asmMode ? (uint8_t)(ORIC_SCREEN_COLS - 8u) : (uint8_t)(MON_CMD_MAX - 1u);
+        if (ch && cmdline.len < max_chars) {
             memmove(&cmdline.buf[cmdline.cursor + 1u],
                     &cmdline.buf[cmdline.cursor],
                     cmdline.len - cmdline.cursor);
@@ -1052,6 +1328,7 @@ void monitor_run(void)
         }
     }
 
+    s_asmMode = false;
     input_kbd_clear();
     oric_keyboard_clear();
     monitorEnable(false);
