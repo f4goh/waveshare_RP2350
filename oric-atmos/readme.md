@@ -6,9 +6,9 @@ Portage bare-metal / Arduino (`earlephilhower`, `int main(void)` direct sans `se
 
 ---
 
-## 1. Firmware unique multi-audio (`oric_rp2350_pizero.uf2`)
+## 1. Firmware unique multi-audio (`oric_rp2350_pizero_woz.uf2`)
 
-Un **seul binaire `.uf2` unifié** est généré à la racine de `versionhdmi/` : **[`oric_rp2350_pizero.uf2`](oric_rp2350_pizero.uf2)**.
+Un **seul binaire `.uf2` unifié** est généré à la racine de `versionhdmi/` : **[`oric_rp2350_pizero.uf2`](oric_rp2350_pizero_woz.uf2)**.
 Il embarque simultanément les **3 moteurs de sortie audio** (`HDMI`, `I2S` et `PWM`), commutables **à chaud** depuis le menu de configuration **`F4` → onglet `[2:CFG]` (`REGLAGES`) → `Sortie Audio`** (et sauvegardés dans `/oric.cfg` via la clé `audio_out=0/1/2`) :
 
 | Mode sélectionnable dans `F4` | Clé `/oric.cfg` | Sortie Audio active | Sortie Vidéo | Ressources matérielles |
@@ -338,4 +338,4 @@ Afin de supporter jusqu'à `2` faces de `128` pistes (`256 + 2 × 128 × 6 400 =
 pio run -d versionhdmi -e oric_rp2350_pizero
 ```
 
-Le fichier `.uf2` produit dans `.pio/build/oric_rp2350_pizero/firmware.uf2` est copié à la racine sous `oric_rp2350_pizero.uf2`.
+Le fichier `.uf2` produit dans `.pio/build/oric_rp2350_pizero/firmware.uf2` est copié à la racine sous `oric_rp2350_pizero_woz.uf2`.
